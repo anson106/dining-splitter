@@ -1,0 +1,16 @@
+{
+  "name": "大學生聚餐分帳與美食決策系統",
+  "short_name": "聚餐分帳決策",
+  "description": "解決大學生聚餐選擇困難與不均等分帳結算的 PWA 網頁工具",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%234f46e5'/><text y='.9em' font-size='70' x='12'>🍽️</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

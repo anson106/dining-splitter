@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>大學生聚餐分帳與美食決策系統</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-indigo-600 dark:bg-indigo-950 text-white shadow-md transition-colors">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-wide">🍽️ 聚餐決策與智慧分帳系統</h1>
+        <p class="text-xs text-indigo-200 mt-0.5">Group Dining Splitter & Food Picker (PWA)</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 分頁切換按鈕 -->
+        <nav class="flex bg-indigo-700/70 dark:bg-indigo-900/80 p-1 rounded-lg">
+          <button id="tab-picker" onclick="switchTab('picker')" class="px-4 py-1.5 rounded-md text-sm font-medium bg-white text-indigo-700 shadow transition">
+            🎲 美食決策抽籤
+          </button>
+          <button id="tab-splitter" onclick="switchTab('splitter')" class="px-4 py-1.5 rounded-md text-sm font-medium text-indigo-100 hover:text-white transition">
+            💰 聚餐智慧分帳
+          </button>
+        </nav>
+
+        <!-- 深淺色主題切換鈕 -->
+        <button id="btn-theme" onclick="toggleTheme()" title="切換深淺色主題" class="px-3 py-1.5 rounded-lg bg-indigo-500/40 hover:bg-indigo-500/60 border border-indigo-400/30 text-sm font-medium transition">
+          🌙 深色
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- 分頁一：美食決策抽籤 -->
+    <section id="section-picker" class="space-y-6">
+      
+      <!-- 抽籤結果展示區 -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 text-center transition-colors">
+        <span class="inline-block px-3 py-1 bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold rounded-full mb-3">
+          今天吃什麼？交給命運決定
+        </span>
+        <div id="draw-display" class="min-h-[110px] flex flex-col items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-700/50 border-2 border-dashed border-slate-300 dark:border-slate-600 p-4 mb-5 transition-all">
+          <p class="text-slate-400 dark:text-slate-300 text-sm">設定篩選條件後，點擊下方按鈕開始抽籤！</p>
+        </div>
+
+        <!-- 篩選條件 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto mb-5 text-left">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">餐點類型</label>
+            <select id="filter-category" onchange="renderRestaurants()" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">全部類型</option>
+              <option value="日式料理">日式料理</option>
+              <option value="韓式料理">韓式料理</option>
+              <option value="台式小吃">台式小吃</option>
+              <option value="美式速食">美式速食</option>
+              <option value="義式/異國">義式/異國</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">預算區間</label>
+            <select id="filter-budget" onchange="renderRestaurants()" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">不限預算</option>
+              <option value="$">$（100 元以下）</option>
+              <option value="$$">$$（100 - 250 元）</option>
+              <option value="$$$">$$$（250 元以上）</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btn-draw" onclick="startDraw()" class="w-full sm:w-auto px-8 py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold rounded-xl shadow-md transition">
+          🎰 開始隨機抽籤
+        </button>
+      </div>
+
+      <!-- 新增餐廳與候選清單 -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 transition-colors">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">📋 候選餐廳口袋名單（<span id="restaurant-count">0</span> 間）</h2>
+          <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">💾 已自動儲存至本機</span>
+        </div>
+        
+        <!-- 新增表單 -->
+        <form onsubmit="addRestaurant(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
+          <input id="input-name" type="text" placeholder="輸入店名（例：一蘭拉麵）" required class="sm:col-span-2 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="input-category" class="border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="日式料理">日式料理</option>
+            <option value="韓式料理">韓式料理</option>
+            <option value="台式小吃">台式小吃</option>
+            <option value="美式速食">美式速食</option>
+            <option value="義式/異國">義式/異國</option>
+          </select>
+          <div class="flex gap-2">
+            <select id="input-budget" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="$">$ (100內)</option>
+              <option value="$$" selected>$$ (100-250)</option>
+              <option value="$$$">$$$ (250+)</option>
+            </select>
+            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shrink-0 transition">
+              新增
+            </button>
+          </div>
+        </form>
+
+        <!-- 餐廳卡片列表 -->
+        <div id="restaurant-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 分頁二：聚餐智慧分帳 -->
+    <section id="section-splitter" class="hidden space-y-4">
+
+      <!-- 快捷工具列（Demo 載入與資料重設） -->
+      <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 px-5 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors">
+        <span class="text-xs text-slate-500 dark:text-slate-400">
+          💾 所有成員與帳單資料會自動儲存於瀏覽器 LocalStorage
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="loadDemoData()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+            ✨ 一鍵載入韓式聚餐範例
+          </button>
+          <button type="button" onclick="resetAllData()" class="px-3 py-1.5 bg-slate-200 hover:bg-rose-600 text-slate-700 hover:text-white dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-rose-600 text-xs font-semibold rounded-lg transition">
+            🗑️ 清空重設
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側：成員與消費明細管理（佔 7 欄） -->
+        <div class="lg:col-span-7 space-y-6">
+          
+          <!-- 1. 聚餐成員管理 -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-3">👥 1. 聚餐成員名單</h2>
+            <form onsubmit="addMember(event)" class="flex gap-2 mb-4">
+              <input id="input-member-name" type="text" placeholder="輸入成員名字（例：David）" required class="flex-1 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
+                + 新增成員
+              </button>
+            </form>
+            <div id="member-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- 2. 新增消費品項 -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-3">🧾 2. 新增消費品項</h2>
+            <form onsubmit="addItem(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input id="input-item-name" type="text" placeholder="品項名稱（例：起司春川炒雞）" required class="sm:col-span-6 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="input-item-price" type="number" min="1" step="1" placeholder="單價 ($)" required class="sm:col-span-3 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input id="input-item-qty" type="number" min="1" value="1" required class="sm:col-span-3 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" title="數量" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="text-xs text-slate-500 dark:text-slate-400">預設由目前所有成員均攤，新增後可於下方個別調整勾選</span>
+                <button type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition">
+                  + 加入帳單
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 3. 已點餐點與分攤勾選列表 -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">🍲 3. 消費明細與分攤設定（<span id="item-count">0</span> 項）</h2>
+            </div>
+            <div id="item-list" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- 右側：額外費用與即時結算看板（佔 5 欄） -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <!-- 服務費與折扣設定 -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-3">⚙️ 服務費與折扣調整</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">服務費比例 (%)</label>
+                <div class="flex gap-1">
+                  <input id="input-service-rate" type="number" min="0" max="100" value="10" oninput="updateExtraFees()" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <button type="button" onclick="setServiceRate(0)" class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg text-slate-600 dark:text-slate-300">0%</button>
+                  <button type="button" onclick="setServiceRate(10)" class="px-2 py-1 text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg text-slate-600 dark:text-slate-300">10%</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">整單折扣金額 ($)</label>
+                <input id="input-discount" type="number" min="0" value="0" oninput="updateExtraFees()" class="w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 即時結算看板 -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 transition-colors">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">💳 即時結算看板</h2>
+              <span class="text-xs bg-indigo-50 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 font-semibold px-2.5 py-1 rounded-full">按餐點比例攤提服務費</span>
+            </div>
+
+            <!-- 邊界條件防呆警告區（有品項未勾選分攤人時自動顯示） -->
+            <div id="unassigned-warning" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+            </div>
+
+            <!-- 整桌總覽 -->
+            <div class="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4 border border-slate-200 dark:border-slate-600 mb-4 space-y-1.5 text-sm">
+              <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                <span>餐點小計</span>
+                <span id="summary-subtotal">$0</span>
+              </div>
+              <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                <span>服務費 (<span id="summary-rate-label">10</span>%)</span>
+                <span id="summary-service">+$0</span>
+              </div>
+              <div class="flex justify-between text-emerald-600 dark:text-emerald-400">
+                <span>整單折扣</span>
+                <span id="summary-discount">-$0</span>
+              </div>
+              <div class="border-t border-slate-200 dark:border-slate-600 pt-2 mt-2 flex justify-between items-baseline">
+                <span class="font-bold text-slate-800 dark:text-slate-100">整桌實付總額</span>
+                <span id="summary-grand-total" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">$0</span>
+              </div>
+            </div>
+
+            <!-- 每人應付明細 -->
+            <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">成員個人應付金額</h3>
+            <div id="settlement-list" class="space-y-2.5 mb-5"></div>
+
+            <!-- 一鍵複製按鈕 -->
+            <button id="btn-copy-bill" onclick="copySettlementText()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2">
+              📋 一鍵複製催款結算明細
+            </button>
+            <p id="copy-toast" class="text-center text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-2 hidden">
+              ✅ 已複製結算明細到剪貼簿！可直接貼上 LINE 群組
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
